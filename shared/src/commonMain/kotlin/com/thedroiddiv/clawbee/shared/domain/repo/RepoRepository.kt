@@ -16,4 +16,6 @@ interface RepoRepository {
 
     fun getFilesForBranch(repoId: String, branchName: String): Flow<List<RepoFileModel>>
     fun searchFiles(repoId: String, branchName: String, query: String): Flow<List<RepoFileModel>>
+
+    suspend fun getFileContent(repoId: String, branchName: String, filePath: String): Result<String>
 }

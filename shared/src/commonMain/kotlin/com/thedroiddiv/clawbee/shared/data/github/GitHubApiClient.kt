@@ -42,4 +42,7 @@ class GitHubApiClient(
 
     suspend fun getTree(owner: String, repo: String, sha: String): GitHubTreeResponseDto =
         get("/repos/$owner/$repo/git/trees/$sha?recursive=1")
+
+    suspend fun getFileContent(owner: String, repo: String, path: String, ref: String): GitHubContentDto =
+        get("/repos/$owner/$repo/contents/$path?ref=$ref")
 }

@@ -42,6 +42,16 @@ class FileDao(private val db: ClawbeeDatabase) {
         db.repoFileQueries.deleteFilesForRepoBranch(repoId, branchName)
     }
 
+    fun selectById(id: String): RepoFileModel? =
+        db.repoFileQueries.selectFileById(id).executeAsOneOrNull()?.toModel()
+
+    fun updateContent(id: String, content: String) {
+        // Use SQLDelight to update only the content field
+        // Since there's no update query, use insert-or-replace with existing data
+        val existing = selectById(id) ?: return
+        insert(existing.copy(content = content))
+    }
+
     private fun com.thedroiddiv.clawbee.shared.db.RepoFile.toModel() = RepoFileModel(
         id = id,
         repoId = repo_id,

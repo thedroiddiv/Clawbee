@@ -1,6 +1,7 @@
 package com.thedroiddiv.clawbee.shared.data.repo
 
 import com.thedroiddiv.clawbee.shared.data.db.BranchDao
+import com.thedroiddiv.clawbee.shared.util.decodeBase64Content
 import com.thedroiddiv.clawbee.shared.data.db.FileDao
 import com.thedroiddiv.clawbee.shared.data.db.RepoDao
 import com.thedroiddiv.clawbee.shared.data.github.GitHubApiClient
@@ -161,6 +162,27 @@ class RepoRepositoryImpl(
 
     override fun searchFiles(repoId: String, branchName: String, query: String): Flow<List<RepoFileModel>> =
         fileDao.search(repoId, branchName, query)
+
+    override suspend fun getFileContent(repoId: String, branchName: String, filePath: String): Result<String> = runCatching {
+        val repo = repoDao.selectById(repoId) ?: throw Exception("Repo not found")
+
+        // Check cache first
+        val fileId = "$repoId|$branchName|$filePath"
+        val cached = fileDao.selectById(fileId)
+        if (cached?.content != null) return@runCatching cached.content
+
+        // Fetch from GitHub
+        val contentDto = gitHubApiClient.getFileContent(repo.owner, repo.name, filePath, branchName)
+        val rawContent = contentDto.content ?: throw Exception("No content returned for $filePath")
+        val decoded = decodeBase64Content(rawContent)
+
+        // Cache in DB
+        if (cached != null) {
+            fileDao.updateContent(fileId, decoded)
+        }
+
+        decoded
+    }
 }
 
 expect fun currentTimeMs(): Long
