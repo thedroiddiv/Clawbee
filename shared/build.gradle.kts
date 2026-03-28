@@ -9,6 +9,7 @@ kotlin {
     android {
         namespace = "com.thedroiddiv.clawbee.shared"
         compileSdk { version = release(36) }
+        minSdk = 23
     }
 
     listOf(
