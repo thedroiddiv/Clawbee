@@ -34,7 +34,7 @@ kotlin {
             implementation(libs.sqldelight.runtime)
             implementation(libs.sqldelight.coroutines.extensions)
             implementation(libs.koin.core)
-            api(libs.kotlinx.coroutinesSwing) // expose coroutines
+            api(libs.kotlinx.coroutines.core)
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
