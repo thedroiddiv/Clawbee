@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -53,6 +54,16 @@ class ChatViewModel(
 
     private val _contextWarning = MutableStateFlow<String?>(null)
     val contextWarning: StateFlow<String?> = _contextWarning.asStateFlow()
+
+    private val _mentionQuery = MutableStateFlow<String?>(null)
+
+    val mentionSuggestions: StateFlow<List<RepoFileModel>> = _mentionQuery
+        .flatMapLatest { query ->
+            if (query.isNullOrBlank()) flowOf(emptyList())
+            else repoRepository.searchFiles(repoId, branchName, query)
+                .map { files -> files.filter { !it.isDir }.take(6) }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     init {
         viewModelScope.launch {
@@ -102,5 +113,9 @@ class ChatViewModel(
 
     fun clearContextWarning() {
         _contextWarning.value = null
+    }
+
+    fun updateMentionQuery(query: String?) {
+        _mentionQuery.value = query
     }
 }

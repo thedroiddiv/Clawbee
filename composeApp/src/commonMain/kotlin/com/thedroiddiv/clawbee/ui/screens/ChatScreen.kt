@@ -1,6 +1,7 @@
 package com.thedroiddiv.clawbee.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,6 +73,7 @@ fun ChatScreen(
     val contextWarning by viewModel.contextWarning.collectAsState()
     val repo by viewModel.repo.collectAsState()
     val isOnline by viewModel.isOnline.collectAsState()
+    val mentionSuggestions by viewModel.mentionSuggestions.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -96,12 +99,18 @@ fun ChatScreen(
                 branch = branch,
                 messages = messages,
                 attachedFiles = attachedFiles,
+                mentionSuggestions = mentionSuggestions,
                 isSending = isSending,
                 isOnline = isOnline,
                 snackbarHostState = snackbarHostState,
                 onSend = viewModel::sendMessage,
                 onDetachFile = viewModel::detachFile,
                 onOpenFileBrowser = onOpenFileBrowser,
+                onMentionQueryChange = viewModel::updateMentionQuery,
+                onMentionSelect = { file ->
+                    viewModel.attachFile(file)
+                    viewModel.updateMentionQuery(null)
+                },
             )
         },
         secondaryPane = {
@@ -122,14 +131,28 @@ private fun ChatPane(
     branch: String,
     messages: List<ChatMessageModel>,
     attachedFiles: List<RepoFileModel>,
+    mentionSuggestions: List<RepoFileModel>,
     isSending: Boolean,
     isOnline: Boolean,
     snackbarHostState: SnackbarHostState,
     onSend: (String) -> Unit,
     onDetachFile: (String) -> Unit,
     onOpenFileBrowser: () -> Unit,
+    onMentionQueryChange: (String?) -> Unit,
+    onMentionSelect: (RepoFileModel) -> Unit,
 ) {
     var inputText by remember { mutableStateOf("") }
+
+    // Detect @mention pattern at end of input
+    val mentionAtIdx = remember(inputText) { inputText.lastIndexOf('@') }
+    val mentionQuery = remember(inputText, mentionAtIdx) {
+        if (mentionAtIdx < 0) null
+        else {
+            val after = inputText.substring(mentionAtIdx + 1)
+            if (!after.contains(' ')) after else null
+        }
+    }
+    LaunchedEffect(mentionQuery) { onMentionQueryChange(mentionQuery) }
     val listState = rememberLazyListState()
 
     LaunchedEffect(messages.size) {
@@ -202,6 +225,34 @@ private fun ChatPane(
             }
 
             HorizontalDivider()
+
+            // @mention suggestions
+            if (mentionSuggestions.isNotEmpty()) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    mentionSuggestions.forEach { file ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onMentionSelect(file)
+                                    inputText = if (mentionAtIdx >= 0) inputText.substring(0, mentionAtIdx) else inputText
+                                }
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("📄", style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                file.path,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                HorizontalDivider()
+            }
 
             // Attached file chips
             if (attachedFiles.isNotEmpty()) {
