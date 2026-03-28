@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.thedroiddiv.clawbee"
+    namespace = "com.thedroiddiv.clawbee.android"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {

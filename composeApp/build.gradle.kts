@@ -12,7 +12,7 @@ plugins {
 kotlin {
 
     android {
-        namespace =  "com.thedroiddiv.clawbee.shared"
+        namespace =  "com.thedroiddiv.clawbee"
         compileSdk { version = release(36) }
         experimentalProperties["android.experimental.kmp.enableAndroidResources"] = true
     }
