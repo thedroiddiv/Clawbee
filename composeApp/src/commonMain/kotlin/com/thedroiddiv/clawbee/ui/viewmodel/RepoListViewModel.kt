@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.thedroiddiv.clawbee.shared.domain.repo.BranchModel
 import com.thedroiddiv.clawbee.shared.domain.repo.RepoModel
 import com.thedroiddiv.clawbee.shared.domain.repo.RepoRepository
+import com.thedroiddiv.clawbee.shared.domain.repo.SyncBranchUseCase
+import com.thedroiddiv.clawbee.shared.domain.repo.SyncResult
+import com.thedroiddiv.clawbee.shared.network.NetworkMonitor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +20,7 @@ data class RepoUiItem(
     val branches: List<BranchModel> = emptyList(),
     val selectedBranch: BranchModel? = null,
     val isIndexing: Boolean = false,
-    val indexProgress: Pair<Int, Int>? = null, // indexed to total
+    val indexProgress: Pair<Int, Int>? = null,
     val error: String? = null,
 )
 
@@ -28,20 +31,31 @@ sealed class AddRepoState {
     data class Error(val message: String) : AddRepoState()
 }
 
+data class ForcePushAlert(
+    val repoId: String,
+    val branchName: String,
+    val remoteHeadSha: String,
+)
+
 class RepoListViewModel(
     private val repoRepository: RepoRepository,
+    private val syncBranchUseCase: SyncBranchUseCase,
+    private val networkMonitor: NetworkMonitor,
 ) : ViewModel() {
 
     val repos: StateFlow<List<RepoModel>> = repoRepository.getAllRepos()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val isOnline: StateFlow<Boolean> = networkMonitor.isOnline
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
     private val _branchesMap = MutableStateFlow<Map<String, List<BranchModel>>>(emptyMap())
     val branchesMap: StateFlow<Map<String, List<BranchModel>>> = _branchesMap.asStateFlow()
 
-    private val _selectedBranchMap = MutableStateFlow<Map<String, String>>(emptyMap()) // repoId -> branchName
+    private val _selectedBranchMap = MutableStateFlow<Map<String, String>>(emptyMap())
     val selectedBranchMap: StateFlow<Map<String, String>> = _selectedBranchMap.asStateFlow()
 
-    private val _indexingMap = MutableStateFlow<Map<String, Pair<Int, Int>?>>(emptyMap()) // repoId -> progress or null if done
+    private val _indexingMap = MutableStateFlow<Map<String, Pair<Int, Int>?>>(emptyMap())
     val indexingMap: StateFlow<Map<String, Pair<Int, Int>?>> = _indexingMap.asStateFlow()
 
     private val _addRepoState = MutableStateFlow<AddRepoState>(AddRepoState.Idle)
@@ -50,11 +64,16 @@ class RepoListViewModel(
     private val _errorMap = MutableStateFlow<Map<String, String>>(emptyMap())
     val errorMap: StateFlow<Map<String, String>> = _errorMap.asStateFlow()
 
+    private val _forcePushAlert = MutableStateFlow<ForcePushAlert?>(null)
+    val forcePushAlert: StateFlow<ForcePushAlert?> = _forcePushAlert.asStateFlow()
+
+    private val _rateLimitMessage = MutableStateFlow<String?>(null)
+    val rateLimitMessage: StateFlow<String?> = _rateLimitMessage.asStateFlow()
+
     fun loadBranchesFor(repoId: String) {
         viewModelScope.launch {
             repoRepository.getBranchesForRepo(repoId).collect { branches ->
                 _branchesMap.value = _branchesMap.value + (repoId to branches)
-                // Set default selected branch if not set
                 if (_selectedBranchMap.value[repoId] == null && branches.isNotEmpty()) {
                     val defaultBranch = repoRepository.getRepo(repoId)?.defaultBranch
                     val toSelect = branches.firstOrNull { it.name == defaultBranch } ?: branches.first()
@@ -66,7 +85,6 @@ class RepoListViewModel(
 
     fun selectBranch(repoId: String, branchName: String) {
         _selectedBranchMap.value = _selectedBranchMap.value + (repoId to branchName)
-        // Re-index if not yet indexed
         viewModelScope.launch {
             val branch = repoRepository.getBranch(repoId, branchName)
             if (branch != null && branch.syncedAt == 0L) {
@@ -98,6 +116,54 @@ class RepoListViewModel(
         }
     }
 
+    fun syncBranch(repoId: String, branchName: String) {
+        viewModelScope.launch {
+            _indexingMap.value = _indexingMap.value + (repoId to (0 to 0))
+            when (val result = syncBranchUseCase(repoId, branchName) { indexed, total ->
+                _indexingMap.value = _indexingMap.value + (repoId to (indexed to total))
+            }) {
+                is SyncResult.UpToDate -> {
+                    _indexingMap.value = _indexingMap.value - repoId
+                }
+                is SyncResult.Synced -> {
+                    _indexingMap.value = _indexingMap.value - repoId
+                }
+                is SyncResult.ForcePushDetected -> {
+                    _indexingMap.value = _indexingMap.value - repoId
+                    _forcePushAlert.value = ForcePushAlert(result.repoId, result.branchName, result.remoteHeadSha)
+                }
+                is SyncResult.RateLimited -> {
+                    _indexingMap.value = _indexingMap.value - repoId
+                    _rateLimitMessage.value = "GitHub rate limit exceeded. Retry in ${result.retryAfterSeconds}s."
+                }
+                is SyncResult.Error -> {
+                    _indexingMap.value = _indexingMap.value - repoId
+                    _errorMap.value = _errorMap.value + (repoId to result.message)
+                }
+            }
+        }
+    }
+
+    fun confirmForceSync() {
+        val alert = _forcePushAlert.value ?: return
+        _forcePushAlert.value = null
+        viewModelScope.launch {
+            _indexingMap.value = _indexingMap.value + (alert.repoId to (0 to 0))
+            repoRepository.forceReindex(alert.repoId, alert.branchName) { indexed, total ->
+                _indexingMap.value = _indexingMap.value + (alert.repoId to (indexed to total))
+            }
+                .onSuccess { _indexingMap.value = _indexingMap.value - alert.repoId }
+                .onFailure { e ->
+                    _indexingMap.value = _indexingMap.value - alert.repoId
+                    _errorMap.value = _errorMap.value + (alert.repoId to (e.message ?: "Force sync failed"))
+                }
+        }
+    }
+
+    fun dismissForcePushAlert() {
+        _forcePushAlert.value = null
+    }
+
     fun indexBranch(repoId: String, branchName: String) {
         viewModelScope.launch {
             _indexingMap.value = _indexingMap.value + (repoId to (0 to 0))
@@ -118,5 +184,9 @@ class RepoListViewModel(
 
     fun clearError(repoId: String) {
         _errorMap.value = _errorMap.value - repoId
+    }
+
+    fun clearRateLimitMessage() {
+        _rateLimitMessage.value = null
     }
 }

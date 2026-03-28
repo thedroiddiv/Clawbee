@@ -8,6 +8,7 @@ import com.thedroiddiv.clawbee.shared.domain.chat.ChatSessionModel
 import com.thedroiddiv.clawbee.shared.domain.repo.RepoFileModel
 import com.thedroiddiv.clawbee.shared.domain.repo.RepoModel
 import com.thedroiddiv.clawbee.shared.domain.repo.RepoRepository
+import com.thedroiddiv.clawbee.shared.network.NetworkMonitor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +23,11 @@ class ChatViewModel(
     private val branchName: String,
     private val chatRepository: ChatRepository,
     private val repoRepository: RepoRepository,
+    private val networkMonitor: NetworkMonitor,
 ) : ViewModel() {
+
+    val isOnline: StateFlow<Boolean> = networkMonitor.isOnline
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     private val _session = MutableStateFlow<ChatSessionModel?>(null)
     val session: StateFlow<ChatSessionModel?> = _session.asStateFlow()

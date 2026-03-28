@@ -12,7 +12,7 @@ import org.koin.dsl.module
 val viewModelModule = module {
     viewModel { OnboardingViewModel(get(), get()) }
     viewModel { SettingsViewModel(get(), get()) }
-    viewModel { RepoListViewModel(get()) }
+    viewModel { RepoListViewModel(get(), get(), get()) }
     viewModel { (repoId: String, branchName: String) ->
         FileBrowserViewModel(repoId, branchName, get())
     }
@@ -20,6 +20,6 @@ val viewModelModule = module {
         FileViewerViewModel(repoId, branchName, filePath, get())
     }
     viewModel { (repoId: String, branchName: String) ->
-        ChatViewModel(repoId, branchName, get(), get())
+        ChatViewModel(repoId, branchName, get(), get(), get())
     }
 }
