@@ -17,7 +17,9 @@ import com.thedroiddiv.clawbee.shared.db.createDatabase
 import com.thedroiddiv.clawbee.shared.db.createSqlDriver
 import com.thedroiddiv.clawbee.shared.domain.auth.AuthRepository
 import com.thedroiddiv.clawbee.shared.domain.chat.ChatRepository
+import com.thedroiddiv.clawbee.shared.domain.repo.DetectForcePushUseCase
 import com.thedroiddiv.clawbee.shared.domain.repo.RepoRepository
+import com.thedroiddiv.clawbee.shared.domain.repo.SyncBranchUseCase
 import com.thedroiddiv.clawbee.shared.network.createKtorClient
 import org.koin.dsl.module
 
@@ -48,6 +50,8 @@ val authModule = module {
 
 val repoModule = module {
     single<RepoRepository> { RepoRepositoryImpl(get(), get(), get(), get()) }
+    single { DetectForcePushUseCase(get()) }
+    single { SyncBranchUseCase(get(), get(), get()) }
 }
 
 val chatModule = module {

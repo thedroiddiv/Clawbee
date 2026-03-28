@@ -157,6 +157,70 @@ class RepoRepositoryImpl(
         branch.copy(syncedAt = currentTimeMs()).also { branchDao.upsert(it) }
     }
 
+    override suspend fun forceReindex(
+        repoId: String,
+        branchName: String,
+        onProgress: (Int, Int) -> Unit,
+    ): Result<Unit> = runCatching {
+        val repo = repoDao.selectById(repoId) ?: throw Exception("Repo not found")
+
+        // Fetch fresh branch info from remote
+        val branchDto = gitHubApiClient.getBranchConditional(repo.owner, repo.name, branchName)
+        val now = currentTimeMs()
+
+        if (branchDto != null) {
+            // Remote returned new data — update branch record
+            val commitDto = runCatching {
+                gitHubApiClient.getCommit(repo.owner, repo.name, branchDto.commit.sha)
+            }.getOrNull()
+
+            branchDao.upsert(
+                BranchModel(
+                    repoId = repoId,
+                    name = branchName,
+                    headSha = branchDto.commit.sha,
+                    syncedAt = now,
+                    commitAuthor = commitDto?.commit?.author?.name,
+                    commitTimestamp = commitDto?.commit?.author?.date,
+                    commitMessage = commitDto?.commit?.message?.lines()?.firstOrNull(),
+                )
+            )
+        }
+
+        // Delete stale files and re-index (chat history is NOT touched)
+        fileDao.deleteForRepoBranch(repoId, branchName)
+
+        val branch = branchDao.selectOne(repoId, branchName)
+            ?: throw Exception("Branch not found after update")
+        val treeResponse = gitHubApiClient.getTree(repo.owner, repo.name, branch.headSha)
+        val entries = treeResponse.tree
+        val total = entries.size
+
+        entries.forEachIndexed { index, entry ->
+            val isDir = entry.type == "tree"
+            if (!isDir && isBinaryPath(entry.path)) {
+                onProgress(index + 1, total)
+                return@forEachIndexed
+            }
+            fileDao.insert(
+                RepoFileModel(
+                    id = "$repoId|$branchName|${entry.path}",
+                    repoId = repoId,
+                    branchName = branchName,
+                    path = entry.path,
+                    name = entry.path.substringAfterLast('/'),
+                    content = null,
+                    isDir = isDir,
+                    sizeBytes = entry.size,
+                    sha = entry.sha,
+                )
+            )
+            onProgress(index + 1, total)
+        }
+
+        branchDao.upsert(branch.copy(syncedAt = currentTimeMs()))
+    }
+
     override fun getFilesForBranch(repoId: String, branchName: String): Flow<List<RepoFileModel>> =
         fileDao.selectForRepoBranch(repoId, branchName)
 
