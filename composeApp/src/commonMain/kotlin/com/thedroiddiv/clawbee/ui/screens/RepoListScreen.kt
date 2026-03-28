@@ -46,6 +46,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.thedroiddiv.clawbee.shared.domain.repo.BranchModel
 import com.thedroiddiv.clawbee.shared.domain.repo.RepoModel
+import com.thedroiddiv.clawbee.ui.components.ForcePushWarningDialog
+import com.thedroiddiv.clawbee.ui.components.OfflineBanner
 import com.thedroiddiv.clawbee.ui.viewmodel.AddRepoState
 import com.thedroiddiv.clawbee.ui.viewmodel.RepoListViewModel
 import org.koin.compose.viewmodel.koinViewModel
@@ -63,6 +65,9 @@ fun RepoListScreen(
     val indexingMap by viewModel.indexingMap.collectAsState()
     val errorMap by viewModel.errorMap.collectAsState()
     val addRepoState by viewModel.addRepoState.collectAsState()
+    val forcePushAlert by viewModel.forcePushAlert.collectAsState()
+    val isOnline by viewModel.isOnline.collectAsState()
+    val rateLimitMessage by viewModel.rateLimitMessage.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
     var showAddDialog by remember { mutableStateOf(false) }
@@ -81,6 +86,13 @@ fun RepoListScreen(
         }
     }
 
+    LaunchedEffect(rateLimitMessage) {
+        if (rateLimitMessage != null) {
+            snackbarHostState.showSnackbar(rateLimitMessage!!)
+            viewModel.clearRateLimitMessage()
+        }
+    }
+
     LaunchedEffect(repos) {
         repos.forEach { repo -> viewModel.loadBranchesFor(repo.id) }
     }
@@ -93,6 +105,15 @@ fun RepoListScreen(
                 showAddDialog = false
             },
             onDismiss = { showAddDialog = false }
+        )
+    }
+
+    forcePushAlert?.let { alert ->
+        ForcePushWarningDialog(
+            branchName = alert.branchName,
+            remoteHeadSha = alert.remoteHeadSha,
+            onConfirm = { viewModel.confirmForceSync() },
+            onDismiss = { viewModel.dismissForcePushAlert() }
         )
     }
 
@@ -112,47 +133,51 @@ fun RepoListScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
-        if (repos.isEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("No repositories yet", style = MaterialTheme.typography.titleMedium)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        "Tap + to add a GitHub repository",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(innerPadding).padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp)
-            ) {
-                items(repos, key = { it.id }) { repo ->
-                    val branches = branchesMap[repo.id] ?: emptyList()
-                    val selectedBranchName = selectedBranchMap[repo.id] ?: repo.defaultBranch
-                    val selectedBranch = branches.firstOrNull { it.name == selectedBranchName }
-                    val indexingProgress = indexingMap[repo.id]
-                    val error = errorMap[repo.id]
+        Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            if (!isOnline) { OfflineBanner() }
 
-                    RepoCard(
-                        repo = repo,
-                        branches = branches,
-                        selectedBranch = selectedBranch,
-                        isIndexing = indexingProgress != null,
-                        indexProgress = indexingProgress,
-                        error = error,
-                        onBranchSelected = { branchName -> viewModel.selectBranch(repo.id, branchName) },
-                        onSync = { viewModel.indexBranch(repo.id, selectedBranchName) },
-                        onDelete = { viewModel.deleteRepo(repo.id) },
-                        onErrorDismiss = { viewModel.clearError(repo.id) },
-                        onOpenChat = { onOpenChat(repo.id, selectedBranchName) }
-                    )
+            if (repos.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("No repositories yet", style = MaterialTheme.typography.titleMedium)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            "Tap + to add a GitHub repository",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp)
+                ) {
+                    items(repos, key = { it.id }) { repo ->
+                        val branches = branchesMap[repo.id] ?: emptyList()
+                        val selectedBranchName = selectedBranchMap[repo.id] ?: repo.defaultBranch
+                        val selectedBranch = branches.firstOrNull { it.name == selectedBranchName }
+                        val indexingProgress = indexingMap[repo.id]
+                        val error = errorMap[repo.id]
+
+                        RepoCard(
+                            repo = repo,
+                            branches = branches,
+                            selectedBranch = selectedBranch,
+                            isIndexing = indexingProgress != null,
+                            indexProgress = indexingProgress,
+                            error = error,
+                            onBranchSelected = { branchName -> viewModel.selectBranch(repo.id, branchName) },
+                            onSync = { viewModel.syncBranch(repo.id, selectedBranchName) },
+                            onDelete = { viewModel.deleteRepo(repo.id) },
+                            onErrorDismiss = { viewModel.clearError(repo.id) },
+                            onOpenChat = { onOpenChat(repo.id, selectedBranchName) }
+                        )
+                    }
                 }
             }
         }

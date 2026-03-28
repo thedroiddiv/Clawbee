@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.thedroiddiv.clawbee.shared.domain.chat.ChatMessageModel
 import com.thedroiddiv.clawbee.shared.domain.repo.RepoFileModel
 import com.thedroiddiv.clawbee.ui.components.MessageContent
+import com.thedroiddiv.clawbee.ui.components.OfflineBanner
 import com.thedroiddiv.clawbee.ui.layout.TwoPaneLayout
 import com.thedroiddiv.clawbee.ui.viewmodel.ChatViewModel
 import org.koin.compose.viewmodel.koinViewModel
@@ -69,6 +70,7 @@ fun ChatScreen(
     val error by viewModel.error.collectAsState()
     val contextWarning by viewModel.contextWarning.collectAsState()
     val repo by viewModel.repo.collectAsState()
+    val isOnline by viewModel.isOnline.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -95,6 +97,7 @@ fun ChatScreen(
                 messages = messages,
                 attachedFiles = attachedFiles,
                 isSending = isSending,
+                isOnline = isOnline,
                 snackbarHostState = snackbarHostState,
                 onSend = viewModel::sendMessage,
                 onDetachFile = viewModel::detachFile,
@@ -120,6 +123,7 @@ private fun ChatPane(
     messages: List<ChatMessageModel>,
     attachedFiles: List<RepoFileModel>,
     isSending: Boolean,
+    isOnline: Boolean,
     snackbarHostState: SnackbarHostState,
     onSend: (String) -> Unit,
     onDetachFile: (String) -> Unit,
@@ -158,6 +162,8 @@ private fun ChatPane(
                 .padding(innerPadding)
                 .imePadding()
         ) {
+            if (!isOnline) { OfflineBanner() }
+
             // Message list
             LazyColumn(
                 state = listState,
@@ -243,7 +249,7 @@ private fun ChatPane(
                             inputText = ""
                         }
                     },
-                    enabled = inputText.isNotBlank() && !isSending,
+                    enabled = inputText.isNotBlank() && !isSending && isOnline,
                 ) {
                     Text("▶", style = MaterialTheme.typography.titleMedium)
                 }
