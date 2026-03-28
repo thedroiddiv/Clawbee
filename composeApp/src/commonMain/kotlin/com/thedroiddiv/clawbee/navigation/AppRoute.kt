@@ -16,7 +16,7 @@ sealed class AppRoute {
     data class FileBrowser(val repoId: String, val branch: String) : AppRoute()
 
     @Serializable
-    data class FileViewer(val repoId: String, val filePath: String) : AppRoute()
+    data class FileViewer(val repoId: String, val branch: String, val filePath: String) : AppRoute()
 
     @Serializable
     data object Settings : AppRoute()

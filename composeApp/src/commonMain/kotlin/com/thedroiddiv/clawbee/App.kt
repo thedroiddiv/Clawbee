@@ -64,13 +64,19 @@ fun App() {
                     repoId = route.repoId,
                     branch = route.branch,
                     onFileSelected = { filePath ->
-                        navController.navigate(AppRoute.FileViewer(route.repoId, filePath))
-                    }
+                        navController.navigate(AppRoute.FileViewer(route.repoId, route.branch, filePath))
+                    },
+                    onBack = { navController.popBackStack() }
                 )
             }
             composable<AppRoute.FileViewer> { backStackEntry ->
                 val route = backStackEntry.toRoute<AppRoute.FileViewer>()
-                FileViewerScreen(repoId = route.repoId, filePath = route.filePath)
+                FileViewerScreen(
+                    repoId = route.repoId,
+                    filePath = route.filePath,
+                    branchName = route.branch,
+                    onBack = { navController.popBackStack() }
+                )
             }
             composable<AppRoute.Settings> {
                 SettingsScreen(onBack = { navController.popBackStack() })
