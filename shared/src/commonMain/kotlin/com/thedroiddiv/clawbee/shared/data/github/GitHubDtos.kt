@@ -69,3 +69,10 @@ data class GitHubContentDto(
     val content: String? = null, // base64-encoded, null for dirs
     val encoding: String? = null
 )
+
+@Serializable
+data class GitHubCompareDto(
+    val status: String, // "ahead" | "behind" | "identical" | "diverged"
+    @SerialName("ahead_by") val aheadBy: Int,
+    @SerialName("behind_by") val behindBy: Int,
+)

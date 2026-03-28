@@ -1,0 +1,13 @@
+CREATE TABLE ETagCache (
+    url  TEXT PRIMARY KEY,
+    etag TEXT NOT NULL
+);
+
+upsertETag:
+INSERT OR REPLACE INTO ETagCache(url, etag) VALUES (?, ?);
+
+getETag:
+SELECT etag FROM ETagCache WHERE url = ?;
+
+deleteETag:
+DELETE FROM ETagCache WHERE url = ?;

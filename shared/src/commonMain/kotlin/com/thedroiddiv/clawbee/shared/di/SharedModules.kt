@@ -7,6 +7,7 @@ import com.thedroiddiv.clawbee.shared.data.chat.ContextBuilder
 import com.thedroiddiv.clawbee.shared.data.claude.ClaudeApiClient
 import com.thedroiddiv.clawbee.shared.data.db.BranchDao
 import com.thedroiddiv.clawbee.shared.data.db.ChatDao
+import com.thedroiddiv.clawbee.shared.data.db.ETagDao
 import com.thedroiddiv.clawbee.shared.data.db.FileDao
 import com.thedroiddiv.clawbee.shared.data.db.RepoDao
 import com.thedroiddiv.clawbee.shared.data.github.GitHubApiClient
@@ -23,7 +24,7 @@ import org.koin.dsl.module
 val networkModule = module {
     single { createKtorClient() }
     single { CredentialValidator(get()) }
-    single { GitHubApiClient(get(), get()) }
+    single { GitHubApiClient(get(), get(), get()) }
     single { ClaudeApiClient(get(), get()) }
 }
 
@@ -34,6 +35,7 @@ val databaseModule = module {
     single { BranchDao(get()) }
     single { FileDao(get()) }
     single { ChatDao(get()) }
+    single { ETagDao(get()) }
 }
 
 val secureStorageModule = module {
