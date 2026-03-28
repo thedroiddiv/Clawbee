@@ -20,7 +20,9 @@ import com.thedroiddiv.clawbee.shared.domain.chat.ChatRepository
 import com.thedroiddiv.clawbee.shared.domain.repo.DetectForcePushUseCase
 import com.thedroiddiv.clawbee.shared.domain.repo.RepoRepository
 import com.thedroiddiv.clawbee.shared.domain.repo.SyncBranchUseCase
+import com.thedroiddiv.clawbee.shared.network.NetworkMonitor
 import com.thedroiddiv.clawbee.shared.network.createKtorClient
+import com.thedroiddiv.clawbee.shared.network.createNetworkMonitor
 import org.koin.dsl.module
 
 val networkModule = module {
@@ -28,6 +30,7 @@ val networkModule = module {
     single { CredentialValidator(get()) }
     single { GitHubApiClient(get(), get(), get()) }
     single { ClaudeApiClient(get(), get()) }
+    single { createNetworkMonitor() }
 }
 
 val databaseModule = module {
