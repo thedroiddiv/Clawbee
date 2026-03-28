@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thedroiddiv.clawbee.shared.domain.repo.BranchModel
 import com.thedroiddiv.clawbee.shared.domain.repo.RepoModel
+import com.thedroiddiv.clawbee.shared.domain.repo.RepoPreview
 import com.thedroiddiv.clawbee.shared.domain.repo.RepoRepository
 import com.thedroiddiv.clawbee.shared.domain.repo.SyncBranchUseCase
 import com.thedroiddiv.clawbee.shared.domain.repo.SyncResult
@@ -27,6 +28,7 @@ data class RepoUiItem(
 sealed class AddRepoState {
     data object Idle : AddRepoState()
     data object Loading : AddRepoState()
+    data class LargeRepoWarning(val preview: RepoPreview, val url: String) : AddRepoState()
     data class Success(val repoName: String) : AddRepoState()
     data class Error(val message: String) : AddRepoState()
 }
@@ -96,15 +98,35 @@ class RepoListViewModel(
     fun addRepo(url: String) {
         _addRepoState.value = AddRepoState.Loading
         viewModelScope.launch {
-            repoRepository.addRepo(url)
-                .onSuccess { repo ->
-                    _addRepoState.value = AddRepoState.Success(repo.name)
-                    loadBranchesFor(repo.id)
+            repoRepository.previewRepo(url)
+                .onSuccess { preview ->
+                    if (preview.isLarge) {
+                        _addRepoState.value = AddRepoState.LargeRepoWarning(preview, url)
+                    } else {
+                        performAddRepo(url)
+                    }
                 }
                 .onFailure { e ->
                     _addRepoState.value = AddRepoState.Error(e.message ?: "Failed to add repository.")
                 }
         }
+    }
+
+    fun confirmAddLargeRepo() {
+        val state = _addRepoState.value as? AddRepoState.LargeRepoWarning ?: return
+        viewModelScope.launch { performAddRepo(state.url) }
+    }
+
+    private suspend fun performAddRepo(url: String) {
+        _addRepoState.value = AddRepoState.Loading
+        repoRepository.addRepo(url)
+            .onSuccess { repo ->
+                _addRepoState.value = AddRepoState.Success(repo.name)
+                loadBranchesFor(repo.id)
+            }
+            .onFailure { e ->
+                _addRepoState.value = AddRepoState.Error(e.message ?: "Failed to add repository.")
+            }
     }
 
     fun deleteRepo(repoId: String) {

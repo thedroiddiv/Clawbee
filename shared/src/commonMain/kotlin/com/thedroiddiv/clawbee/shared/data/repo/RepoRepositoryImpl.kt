@@ -9,11 +9,10 @@ import com.thedroiddiv.clawbee.shared.data.github.GitHubApiException
 import com.thedroiddiv.clawbee.shared.domain.repo.BranchModel
 import com.thedroiddiv.clawbee.shared.domain.repo.RepoFileModel
 import com.thedroiddiv.clawbee.shared.domain.repo.RepoModel
+import com.thedroiddiv.clawbee.shared.domain.repo.RepoPreview
 import com.thedroiddiv.clawbee.shared.domain.repo.RepoRepository
 import kotlinx.coroutines.flow.Flow
 
-private const val MAX_FILES_WARNING = 10_000
-private const val MAX_SIZE_KB_WARNING = 500 * 1024 // 500 MB in KB
 
 class RepoRepositoryImpl(
     private val gitHubApiClient: GitHubApiClient,
@@ -21,6 +20,22 @@ class RepoRepositoryImpl(
     private val branchDao: BranchDao,
     private val fileDao: FileDao,
 ) : RepoRepository {
+
+    override suspend fun previewRepo(url: String): Result<RepoPreview> = runCatching {
+        val parsed = parseGitHubUrl(url)
+            ?: throw IllegalArgumentException("Invalid GitHub URL. Expected: https://github.com/owner/repo")
+        val dto = try {
+            gitHubApiClient.getRepo(parsed.owner, parsed.repo)
+        } catch (e: GitHubApiException) {
+            throw Exception(e.message)
+        }
+        RepoPreview(
+            name = dto.name,
+            fullName = dto.fullName,
+            sizeKb = dto.size,
+            isPrivate = dto.isPrivate,
+        )
+    }
 
     override fun getAllRepos(): Flow<List<RepoModel>> = repoDao.selectAll()
 
@@ -34,10 +49,6 @@ class RepoRepositoryImpl(
             gitHubApiClient.getRepo(parsed.owner, parsed.repo)
         } catch (e: GitHubApiException) {
             throw Exception(e.message)
-        }
-
-        if (repoDto.size > MAX_SIZE_KB_WARNING) {
-            // Still proceed — caller can inspect the result and warn user
         }
 
         val repoId = repoDto.id.toString()

@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.thedroiddiv.clawbee.shared.domain.repo.BranchModel
 import com.thedroiddiv.clawbee.shared.domain.repo.RepoModel
 import com.thedroiddiv.clawbee.ui.components.ForcePushWarningDialog
+import com.thedroiddiv.clawbee.ui.viewmodel.AddRepoState
 import com.thedroiddiv.clawbee.ui.components.OfflineBanner
 import com.thedroiddiv.clawbee.ui.viewmodel.AddRepoState
 import com.thedroiddiv.clawbee.ui.viewmodel.RepoListViewModel
@@ -105,6 +106,26 @@ fun RepoListScreen(
                 showAddDialog = false
             },
             onDismiss = { showAddDialog = false }
+        )
+    }
+
+    (addRepoState as? AddRepoState.LargeRepoWarning)?.let { warning ->
+        AlertDialog(
+            onDismissRequest = { viewModel.resetAddRepoState() },
+            title = { Text("Large Repository") },
+            text = {
+                val sizeMb = warning.preview.sizeKb / 1024
+                Text(
+                    "${warning.preview.fullName} is approximately ${sizeMb} MB. " +
+                    "Indexing may take a while and use significant storage. Continue?"
+                )
+            },
+            confirmButton = {
+                Button(onClick = { viewModel.confirmAddLargeRepo() }) { Text("Continue") }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.resetAddRepoState() }) { Text("Cancel") }
+            }
         )
     }
 

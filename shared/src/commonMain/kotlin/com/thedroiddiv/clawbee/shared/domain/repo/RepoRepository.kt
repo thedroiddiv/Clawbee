@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 interface RepoRepository {
     fun getAllRepos(): Flow<List<RepoModel>>
     suspend fun getRepo(repoId: String): RepoModel?
+    suspend fun previewRepo(url: String): Result<RepoPreview>
     suspend fun addRepo(url: String): Result<RepoModel>
     suspend fun deleteRepo(repoId: String)
 
