@@ -6,8 +6,8 @@ import com.thedroiddiv.clawbee.ui.viewmodel.FileViewerViewModel
 import com.thedroiddiv.clawbee.ui.viewmodel.OnboardingViewModel
 import com.thedroiddiv.clawbee.ui.viewmodel.RepoListViewModel
 import com.thedroiddiv.clawbee.ui.viewmodel.SettingsViewModel
-import org.koin.compose.viewmodel.dsl.viewModel
 import org.koin.dsl.module
+import org.koin.core.module.dsl.viewModel
 
 val viewModelModule = module {
     viewModel { OnboardingViewModel(get(), get()) }

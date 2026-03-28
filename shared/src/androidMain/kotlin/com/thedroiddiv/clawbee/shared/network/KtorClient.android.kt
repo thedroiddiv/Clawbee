@@ -10,14 +10,7 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
 actual fun createKtorClient(): HttpClient = HttpClient(OkHttp) {
-    install(ContentNegotiation) {
-        json(
-            json = Json {
-                ignoreUnknownKeys = true
-                explicitNulls = false
-            }
-        )
-    }
+    install(ContentNegotiation) { json(json = clawJson) }
     install(Auth)
     install(Logging) { level = LogLevel.INFO }
 }

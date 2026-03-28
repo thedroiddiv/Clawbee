@@ -8,6 +8,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpStatusCode
+import kotlin.time.Clock
 
 class GitHubApiException(val statusCode: Int, message: String) : Exception(message)
 class GitHubRateLimitException(val retryAfterSeconds: Int) : Exception(
@@ -34,7 +35,7 @@ class GitHubApiClient(
         ) {
             val retryAfter = response.headers["Retry-After"]?.toIntOrNull()
                 ?: response.headers["X-RateLimit-Reset"]?.toLongOrNull()?.let {
-                    ((it - System.currentTimeMillis() / 1000).coerceAtLeast(0)).toInt()
+                    ((it - Clock.System.now().toEpochMilliseconds() / 1000).coerceAtLeast(0)).toInt()
                 } ?: 60
             throw GitHubRateLimitException(retryAfter)
         }

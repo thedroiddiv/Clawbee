@@ -10,6 +10,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -23,6 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.thedroiddiv.clawbee.ui.vector.ArrowBack
+import com.thedroiddiv.clawbee.ui.vector.Files
+import com.thedroiddiv.clawbee.ui.vector.Refresh
 import com.thedroiddiv.clawbee.ui.viewmodel.FileViewerViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -58,10 +63,22 @@ fun FileViewerScreen(
                         )
                     }
                 },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = ArrowBack,
+                            contentDescription = "Back"
+                        )
+                    }
+                },
                 actions = {
                     if (error != null) {
-                        TextButton(onClick = viewModel::loadContent) { Text("Retry") }
+                        IconButton(onClick =  viewModel::loadContent) {
+                            Icon(
+                                imageVector = Refresh,
+                                contentDescription = "Retry"
+                            )
+                        }
                     }
                 }
             )

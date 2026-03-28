@@ -9,7 +9,7 @@ import io.ktor.client.plugins.logging.Logging
 import io.ktor.serialization.kotlinx.json.json
 
 actual fun createKtorClient(): HttpClient = HttpClient(Darwin) {
-    install(ContentNegotiation) { json() }
+    install(ContentNegotiation) { json(json = clawJson) }
     install(Auth)
     install(Logging) { level = LogLevel.INFO }
 }

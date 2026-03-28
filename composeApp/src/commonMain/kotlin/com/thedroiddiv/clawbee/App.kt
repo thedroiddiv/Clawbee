@@ -69,7 +69,8 @@ fun App() {
                         },
                         onOpenFile = { filePath ->
                             navController.navigate(AppRoute.FileViewer(route.repoId, route.branch, filePath))
-                        }
+                        },
+                        onBack = { navController.popBackStack() }
                     )
                 }
                 composable<AppRoute.FileBrowser> { backStackEntry ->

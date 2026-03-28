@@ -47,8 +47,12 @@ import androidx.compose.ui.unit.dp
 import com.thedroiddiv.clawbee.shared.domain.repo.BranchModel
 import com.thedroiddiv.clawbee.shared.domain.repo.RepoModel
 import com.thedroiddiv.clawbee.ui.components.ForcePushWarningDialog
-import com.thedroiddiv.clawbee.ui.viewmodel.AddRepoState
 import com.thedroiddiv.clawbee.ui.components.OfflineBanner
+import com.thedroiddiv.clawbee.ui.vector.Add
+import com.thedroiddiv.clawbee.ui.vector.Close
+import com.thedroiddiv.clawbee.ui.vector.Refresh
+import com.thedroiddiv.clawbee.ui.vector.Settings
+import com.thedroiddiv.clawbee.ui.viewmodel.AddRepoState
 import com.thedroiddiv.clawbee.ui.viewmodel.RepoListViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -142,13 +146,21 @@ fun RepoListScreen(
             TopAppBar(
                 title = { Text("Repositories") },
                 actions = {
-                    TextButton(onClick = onOpenSettings) { Text("Settings") }
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(
+                            imageVector = Settings,
+                            contentDescription = "Settings"
+                        )
+                    }
                 }
             )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { showAddDialog = true }) {
-                Text("+", style = MaterialTheme.typography.titleLarge)
+                Icon(
+                    imageVector = Add,
+                    contentDescription = "Add"
+                )
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -244,24 +256,29 @@ private fun RepoCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(repo.name, style = MaterialTheme.typography.titleMedium)
+                    Text(text = repo.name, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        repo.owner,
+                        text =repo.owner,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Row {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onSync, enabled = !isIndexing) {
                         if (isIndexing) {
                             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                         } else {
-                            Text("⟳", style = MaterialTheme.typography.titleMedium)
+                            Icon(
+                                imageVector = Refresh,
+                                contentDescription = "Retry"
+                            )
                         }
                     }
                     IconButton(onClick = { showDeleteDialog = true }) {
-                        Text("✕", style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(
+                            imageVector = Close,
+                            contentDescription = "Retry"
+                        )
                     }
                 }
             }

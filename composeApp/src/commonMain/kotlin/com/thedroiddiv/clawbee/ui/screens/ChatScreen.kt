@@ -21,13 +21,17 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonColors
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -53,6 +57,9 @@ import com.thedroiddiv.clawbee.shared.domain.repo.RepoFileModel
 import com.thedroiddiv.clawbee.ui.components.MessageContent
 import com.thedroiddiv.clawbee.ui.components.OfflineBanner
 import com.thedroiddiv.clawbee.ui.layout.TwoPaneLayout
+import com.thedroiddiv.clawbee.ui.vector.ArrowBack
+import com.thedroiddiv.clawbee.ui.vector.Files
+import com.thedroiddiv.clawbee.ui.vector.Send
 import com.thedroiddiv.clawbee.ui.viewmodel.ChatViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -62,6 +69,7 @@ import org.koin.core.parameter.parametersOf
 fun ChatScreen(
     repoId: String,
     branch: String,
+    onBack: () -> Unit,
     isWide: Boolean = false,
     onOpenFileBrowser: () -> Unit = {},
     onOpenFile: (filePath: String) -> Unit = {},
@@ -113,6 +121,7 @@ fun ChatScreen(
                     viewModel.updateMentionQuery(null)
                 },
                 onFileClick = onOpenFile,
+                onBack = onBack
             )
         },
         secondaryPane = {
@@ -143,6 +152,7 @@ private fun ChatPane(
     onMentionQueryChange: (String?) -> Unit,
     onMentionSelect: (RepoFileModel) -> Unit,
     onFileClick: (String) -> Unit,
+    onBack: () -> Unit
 ) {
     var inputText by remember { mutableStateOf("") }
 
@@ -175,8 +185,21 @@ private fun ChatPane(
                         )
                     }
                 },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = ArrowBack,
+                            contentDescription = "Back"
+                        )
+                    }
+                },
                 actions = {
-                    TextButton(onClick = onOpenFileBrowser) { Text("Files") }
+                    IconButton(onClick = onOpenFileBrowser) {
+                        Icon(
+                            imageVector = Files,
+                            contentDescription = "Files"
+                        )
+                    }
                 }
             )
         },
@@ -283,7 +306,7 @@ private fun ChatPane(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.Bottom,
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedTextField(
@@ -294,19 +317,25 @@ private fun ChatPane(
                     enabled = !isSending,
                     minLines = 1,
                     maxLines = 6,
-                    shape = RoundedCornerShape(24.dp),
-                )
-                IconButton(
-                    onClick = {
-                        if (inputText.isNotBlank()) {
-                            onSend(inputText.trim())
-                            inputText = ""
+                    shape = CircleShape,
+                    trailingIcon =  {
+                        IconButton(
+                            onClick = {
+                                if (inputText.isNotBlank()) {
+                                    onSend(inputText.trim())
+                                    inputText = ""
+                                }
+                            },
+                            enabled = inputText.isNotBlank() && !isSending && isOnline
+                        ) {
+                            Icon(
+                                imageVector = Send,
+                                contentDescription = "Send"
+                            )
                         }
-                    },
-                    enabled = inputText.isNotBlank() && !isSending && isOnline,
-                ) {
-                    Text("▶", style = MaterialTheme.typography.titleMedium)
-                }
+                    }
+                )
+
             }
         }
     }
