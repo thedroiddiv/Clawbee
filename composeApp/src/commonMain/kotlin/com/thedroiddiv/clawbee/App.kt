@@ -2,26 +2,34 @@ package com.thedroiddiv.clawbee
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.thedroiddiv.clawbee.navigation.AppRoute
+import com.thedroiddiv.clawbee.shared.domain.auth.AuthRepository
 import com.thedroiddiv.clawbee.ui.screens.ChatScreen
 import com.thedroiddiv.clawbee.ui.screens.FileBrowserScreen
 import com.thedroiddiv.clawbee.ui.screens.FileViewerScreen
 import com.thedroiddiv.clawbee.ui.screens.OnboardingScreen
 import com.thedroiddiv.clawbee.ui.screens.RepoListScreen
 import com.thedroiddiv.clawbee.ui.screens.SettingsScreen
+import org.koin.compose.koinInject
 
 @Composable
 fun App() {
     MaterialTheme {
+        val authRepository: AuthRepository = koinInject()
+        val startDestination = remember {
+            if (authRepository.isClaudeAuthenticated()) AppRoute.RepoList
+            else AppRoute.Onboarding
+        }
         val navController = rememberNavController()
 
         NavHost(
             navController = navController,
-            startDestination = AppRoute.Onboarding
+            startDestination = startDestination
         ) {
             composable<AppRoute.Onboarding> {
                 OnboardingScreen(
