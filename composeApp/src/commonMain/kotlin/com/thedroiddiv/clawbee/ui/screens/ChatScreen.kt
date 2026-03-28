@@ -7,14 +7,28 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.thedroiddiv.clawbee.ui.layout.TwoPaneLayout
 
 @Composable
 fun ChatScreen(
     repoId: String,
     branch: String,
-    onOpenFileBrowser: () -> Unit
+    isWide: Boolean = false,
+    onOpenFileBrowser: () -> Unit = {},
 ) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text("Chat: $repoId @ $branch (stub)", style = MaterialTheme.typography.headlineMedium)
-    }
+    TwoPaneLayout(
+        isWide = isWide,
+        primaryPane = {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("Chat: $repoId @ $branch (stub)", style = MaterialTheme.typography.headlineMedium)
+            }
+        },
+        secondaryPane = {
+            FileBrowserScreen(
+                repoId = repoId,
+                branch = branch,
+                onFileSelected = { /* TODO: Phase 5 — attach to chat */ }
+            )
+        }
+    )
 }
