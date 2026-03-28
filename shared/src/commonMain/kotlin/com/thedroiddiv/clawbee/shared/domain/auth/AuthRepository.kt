@@ -12,5 +12,8 @@ interface AuthRepository {
     fun isClaudeAuthenticated(): Boolean = getClaudeApiKey() != null
     fun isGitHubAuthenticated(): Boolean = getGitHubPat() != null
 
+    fun getAutoRefreshInterval(): AutoRefreshInterval
+    fun setAutoRefreshInterval(interval: AutoRefreshInterval)
+
     fun clearAll()
 }

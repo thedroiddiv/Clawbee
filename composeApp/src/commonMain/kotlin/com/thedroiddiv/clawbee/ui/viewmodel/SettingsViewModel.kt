@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.thedroiddiv.clawbee.shared.data.auth.CredentialValidator
 import com.thedroiddiv.clawbee.shared.data.auth.ValidationResult
 import com.thedroiddiv.clawbee.shared.domain.auth.AuthRepository
+import com.thedroiddiv.clawbee.shared.domain.auth.AutoRefreshInterval
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,6 +31,14 @@ class SettingsViewModel(
 
     private val _updateState = MutableStateFlow<UpdateKeyState>(UpdateKeyState.Idle)
     val updateState: StateFlow<UpdateKeyState> = _updateState.asStateFlow()
+
+    private val _autoRefreshInterval = MutableStateFlow(authRepository.getAutoRefreshInterval())
+    val autoRefreshInterval: StateFlow<AutoRefreshInterval> = _autoRefreshInterval.asStateFlow()
+
+    fun setAutoRefreshInterval(interval: AutoRefreshInterval) {
+        authRepository.setAutoRefreshInterval(interval)
+        _autoRefreshInterval.value = interval
+    }
 
     fun revokeClaudeApiKey() {
         authRepository.clearClaudeApiKey()

@@ -2,6 +2,8 @@ package com.thedroiddiv.clawbee.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thedroiddiv.clawbee.shared.domain.auth.AuthRepository
+import com.thedroiddiv.clawbee.shared.domain.auth.AutoRefreshInterval
 import com.thedroiddiv.clawbee.shared.domain.repo.BranchModel
 import com.thedroiddiv.clawbee.shared.domain.repo.RepoModel
 import com.thedroiddiv.clawbee.shared.domain.repo.RepoPreview
@@ -9,6 +11,8 @@ import com.thedroiddiv.clawbee.shared.domain.repo.RepoRepository
 import com.thedroiddiv.clawbee.shared.domain.repo.SyncBranchUseCase
 import com.thedroiddiv.clawbee.shared.domain.repo.SyncResult
 import com.thedroiddiv.clawbee.shared.network.NetworkMonitor
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -43,6 +47,7 @@ class RepoListViewModel(
     private val repoRepository: RepoRepository,
     private val syncBranchUseCase: SyncBranchUseCase,
     private val networkMonitor: NetworkMonitor,
+    private val authRepository: AuthRepository,
 ) : ViewModel() {
 
     val repos: StateFlow<List<RepoModel>> = repoRepository.getAllRepos()
@@ -71,6 +76,34 @@ class RepoListViewModel(
 
     private val _rateLimitMessage = MutableStateFlow<String?>(null)
     val rateLimitMessage: StateFlow<String?> = _rateLimitMessage.asStateFlow()
+
+    private val _autoRefreshInterval = MutableStateFlow(authRepository.getAutoRefreshInterval())
+    val autoRefreshInterval: StateFlow<AutoRefreshInterval> = _autoRefreshInterval.asStateFlow()
+
+    private val autoRefreshJob: Job
+
+    init {
+        // Polling loop reads the interval each iteration so Settings changes are picked up
+        autoRefreshJob = viewModelScope.launch {
+            while (true) {
+                val interval = authRepository.getAutoRefreshInterval()
+                _autoRefreshInterval.value = interval
+                val delayMs = interval.delayMs ?: 60_000L // re-check every minute when disabled
+                delay(delayMs)
+                if (interval.delayMs != null && isOnline.value) {
+                    repos.value.forEach { repo ->
+                        val branchName = _selectedBranchMap.value[repo.id] ?: repo.defaultBranch
+                        syncBranch(repo.id, branchName)
+                    }
+                }
+            }
+        }
+    }
+
+    fun setAutoRefreshInterval(interval: AutoRefreshInterval) {
+        authRepository.setAutoRefreshInterval(interval)
+        _autoRefreshInterval.value = interval
+    }
 
     fun loadBranchesFor(repoId: String) {
         viewModelScope.launch {
