@@ -1,48 +1,70 @@
 package com.thedroiddiv.clawbee
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeContentPadding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import org.jetbrains.compose.resources.painterResource
-
-import clawbee.composeapp.generated.resources.Res
-import clawbee.composeapp.generated.resources.compose_multiplatform
+import androidx.compose.runtime.Composable
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.thedroiddiv.clawbee.navigation.AppRoute
+import com.thedroiddiv.clawbee.ui.screens.ChatScreen
+import com.thedroiddiv.clawbee.ui.screens.FileBrowserScreen
+import com.thedroiddiv.clawbee.ui.screens.FileViewerScreen
+import com.thedroiddiv.clawbee.ui.screens.OnboardingScreen
+import com.thedroiddiv.clawbee.ui.screens.RepoListScreen
+import com.thedroiddiv.clawbee.ui.screens.SettingsScreen
 
 @Composable
-@Preview
 fun App() {
     MaterialTheme {
-        var showContent by remember { mutableStateOf(false) }
-        Column(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .safeContentPadding()
-                .fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        val navController = rememberNavController()
+
+        NavHost(
+            navController = navController,
+            startDestination = AppRoute.Onboarding
         ) {
-            Button(onClick = { showContent = !showContent }) {
-                Text("Click me!")
+            composable<AppRoute.Onboarding> {
+                OnboardingScreen(
+                    onComplete = {
+                        navController.navigate(AppRoute.RepoList) {
+                            popUpTo(AppRoute.Onboarding) { inclusive = true }
+                        }
+                    }
+                )
             }
-            AnimatedVisibility(showContent) {
-                val greeting = remember { Greeting().greet() }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Image(painterResource(Res.drawable.compose_multiplatform), null)
-                    Text("Compose: $greeting")
-                }
+            composable<AppRoute.RepoList> {
+                RepoListScreen(
+                    onOpenChat = { repoId, branch ->
+                        navController.navigate(AppRoute.Chat(repoId, branch))
+                    },
+                    onOpenSettings = { navController.navigate(AppRoute.Settings) }
+                )
+            }
+            composable<AppRoute.Chat> { backStackEntry ->
+                val route = backStackEntry.toRoute<AppRoute.Chat>()
+                ChatScreen(
+                    repoId = route.repoId,
+                    branch = route.branch,
+                    onOpenFileBrowser = {
+                        navController.navigate(AppRoute.FileBrowser(route.repoId, route.branch))
+                    }
+                )
+            }
+            composable<AppRoute.FileBrowser> { backStackEntry ->
+                val route = backStackEntry.toRoute<AppRoute.FileBrowser>()
+                FileBrowserScreen(
+                    repoId = route.repoId,
+                    branch = route.branch,
+                    onFileSelected = { filePath ->
+                        navController.navigate(AppRoute.FileViewer(route.repoId, filePath))
+                    }
+                )
+            }
+            composable<AppRoute.FileViewer> { backStackEntry ->
+                val route = backStackEntry.toRoute<AppRoute.FileViewer>()
+                FileViewerScreen(repoId = route.repoId, filePath = route.filePath)
+            }
+            composable<AppRoute.Settings> {
+                SettingsScreen(onBack = { navController.popBackStack() })
             }
         }
     }
