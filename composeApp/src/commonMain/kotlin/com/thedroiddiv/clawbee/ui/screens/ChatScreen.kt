@@ -64,6 +64,7 @@ fun ChatScreen(
     branch: String,
     isWide: Boolean = false,
     onOpenFileBrowser: () -> Unit = {},
+    onOpenFile: (filePath: String) -> Unit = {},
 ) {
     val viewModel: ChatViewModel = koinViewModel { parametersOf(repoId, branch) }
     val messages by viewModel.messages.collectAsState()
@@ -111,6 +112,7 @@ fun ChatScreen(
                     viewModel.attachFile(file)
                     viewModel.updateMentionQuery(null)
                 },
+                onFileClick = onOpenFile,
             )
         },
         secondaryPane = {
@@ -140,6 +142,7 @@ private fun ChatPane(
     onOpenFileBrowser: () -> Unit,
     onMentionQueryChange: (String?) -> Unit,
     onMentionSelect: (RepoFileModel) -> Unit,
+    onFileClick: (String) -> Unit,
 ) {
     var inputText by remember { mutableStateOf("") }
 
@@ -206,7 +209,7 @@ private fun ChatPane(
                     }
                 }
                 items(messages, key = { it.id }) { message ->
-                    MessageBubble(message = message)
+                    MessageBubble(message = message, onFileClick = onFileClick)
                 }
                 if (isSending) {
                     item {
@@ -310,7 +313,7 @@ private fun ChatPane(
 }
 
 @Composable
-private fun MessageBubble(message: ChatMessageModel) {
+private fun MessageBubble(message: ChatMessageModel, onFileClick: (String) -> Unit) {
     val isUser = message.role == "user"
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -343,6 +346,7 @@ private fun MessageBubble(message: ChatMessageModel) {
                 MessageContent(
                     content = message.content,
                     modifier = Modifier.widthIn(max = 320.dp),
+                    onFileClick = onFileClick,
                 )
             }
         }

@@ -66,6 +66,9 @@ fun App() {
                             if (!isWide) {
                                 navController.navigate(AppRoute.FileBrowser(route.repoId, route.branch))
                             }
+                        },
+                        onOpenFile = { filePath ->
+                            navController.navigate(AppRoute.FileViewer(route.repoId, route.branch, filePath))
                         }
                     )
                 }
