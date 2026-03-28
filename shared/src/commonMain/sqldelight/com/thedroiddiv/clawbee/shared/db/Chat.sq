@@ -1,0 +1,48 @@
+CREATE TABLE ChatSession (
+    id          TEXT PRIMARY KEY,
+    repo_id     TEXT NOT NULL REFERENCES Repo(id),
+    branch_name TEXT NOT NULL,
+    created_at  INTEGER NOT NULL,
+    updated_at  INTEGER NOT NULL
+);
+
+CREATE TABLE ChatMessage (
+    id          TEXT PRIMARY KEY,
+    session_id  TEXT NOT NULL REFERENCES ChatSession(id),
+    role        TEXT NOT NULL,
+    content     TEXT NOT NULL,
+    created_at  INTEGER NOT NULL
+);
+
+CREATE TABLE MessageAttachment (
+    message_id  TEXT NOT NULL REFERENCES ChatMessage(id),
+    file_id     TEXT NOT NULL REFERENCES RepoFile(id),
+    PRIMARY KEY (message_id, file_id)
+);
+
+insertChatSession:
+INSERT INTO ChatSession(id, repo_id, branch_name, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?);
+
+updateSessionUpdatedAt:
+UPDATE ChatSession SET updated_at = ? WHERE id = ?;
+
+selectSessionsForRepo:
+SELECT * FROM ChatSession WHERE repo_id = ? ORDER BY updated_at DESC;
+
+selectSessionById:
+SELECT * FROM ChatSession WHERE id = ?;
+
+insertChatMessage:
+INSERT INTO ChatMessage(id, session_id, role, content, created_at)
+VALUES (?, ?, ?, ?, ?);
+
+selectMessagesForSession:
+SELECT * FROM ChatMessage WHERE session_id = ? ORDER BY created_at ASC;
+
+insertMessageAttachment:
+INSERT OR IGNORE INTO MessageAttachment(message_id, file_id)
+VALUES (?, ?);
+
+selectAttachmentsForMessage:
+SELECT file_id FROM MessageAttachment WHERE message_id = ?;

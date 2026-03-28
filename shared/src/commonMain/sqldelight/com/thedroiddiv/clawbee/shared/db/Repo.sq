@@ -1,0 +1,22 @@
+CREATE TABLE Repo (
+    id          TEXT PRIMARY KEY,
+    owner       TEXT NOT NULL,
+    name        TEXT NOT NULL,
+    full_name   TEXT NOT NULL,
+    is_private  INTEGER NOT NULL DEFAULT 0,
+    default_branch TEXT NOT NULL,
+    added_at    INTEGER NOT NULL
+);
+
+insertRepo:
+INSERT OR REPLACE INTO Repo(id, owner, name, full_name, is_private, default_branch, added_at)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+selectAllRepos:
+SELECT * FROM Repo ORDER BY added_at DESC;
+
+selectRepoById:
+SELECT * FROM Repo WHERE id = ?;
+
+deleteRepo:
+DELETE FROM Repo WHERE id = ?;

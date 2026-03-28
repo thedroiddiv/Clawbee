@@ -1,0 +1,20 @@
+CREATE TABLE Branch (
+    repo_id     TEXT NOT NULL REFERENCES Repo(id),
+    name        TEXT NOT NULL,
+    head_sha    TEXT NOT NULL,
+    synced_at   INTEGER NOT NULL,
+    PRIMARY KEY (repo_id, name)
+);
+
+upsertBranch:
+INSERT OR REPLACE INTO Branch(repo_id, name, head_sha, synced_at)
+VALUES (?, ?, ?, ?);
+
+selectBranchesForRepo:
+SELECT * FROM Branch WHERE repo_id = ?;
+
+selectBranch:
+SELECT * FROM Branch WHERE repo_id = ? AND name = ?;
+
+deleteBranchesForRepo:
+DELETE FROM Branch WHERE repo_id = ?;
