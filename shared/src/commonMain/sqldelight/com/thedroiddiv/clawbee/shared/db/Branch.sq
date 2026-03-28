@@ -1,14 +1,17 @@
 CREATE TABLE Branch (
-    repo_id     TEXT NOT NULL REFERENCES Repo(id),
-    name        TEXT NOT NULL,
-    head_sha    TEXT NOT NULL,
-    synced_at   INTEGER NOT NULL,
+    repo_id          TEXT NOT NULL REFERENCES Repo(id),
+    name             TEXT NOT NULL,
+    head_sha         TEXT NOT NULL,
+    synced_at        INTEGER NOT NULL,
+    commit_author    TEXT,
+    commit_timestamp TEXT,
+    commit_message   TEXT,
     PRIMARY KEY (repo_id, name)
 );
 
 upsertBranch:
-INSERT OR REPLACE INTO Branch(repo_id, name, head_sha, synced_at)
-VALUES (?, ?, ?, ?);
+INSERT OR REPLACE INTO Branch(repo_id, name, head_sha, synced_at, commit_author, commit_timestamp, commit_message)
+VALUES (?, ?, ?, ?, ?, ?, ?);
 
 selectBranchesForRepo:
 SELECT * FROM Branch WHERE repo_id = ?;
