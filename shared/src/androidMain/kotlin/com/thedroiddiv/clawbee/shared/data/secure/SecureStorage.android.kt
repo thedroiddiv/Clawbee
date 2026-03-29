@@ -10,6 +10,7 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import androidx.core.content.edit
 
 private const val KEYSTORE_ALIAS = "clawbee_key"
 private const val ANDROID_KEYSTORE = "AndroidKeyStore"
@@ -43,7 +44,7 @@ class AndroidSecureStorage(private val context: Context) : SecureStorage {
             val cipher = Cipher.getInstance(AES_GCM_NO_PADDING)
             cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, iv))
             String(cipher.doFinal(Base64.decode(encrypted, Base64.DEFAULT)))
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
     }
@@ -53,15 +54,15 @@ class AndroidSecureStorage(private val context: Context) : SecureStorage {
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         val encrypted = Base64.encodeToString(cipher.doFinal(value.toByteArray()), Base64.DEFAULT)
         val iv = Base64.encodeToString(cipher.iv, Base64.DEFAULT)
-        prefs.edit().putString(key, encrypted).putString("$key$IV_SUFFIX", iv).apply()
+        prefs.edit { putString(key, encrypted).putString("$key$IV_SUFFIX", iv) }
     }
 
     override fun remove(key: String) {
-        prefs.edit().remove(key).remove("$key$IV_SUFFIX").apply()
+        prefs.edit { remove(key).remove("$key$IV_SUFFIX") }
     }
 
     override fun clear() {
-        prefs.edit().clear().apply()
+        prefs.edit { clear() }
     }
 }
 
